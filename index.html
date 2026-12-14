@@ -41,10 +41,10 @@
           transparent 10px
         );
       color: var(--text);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
-      padding: 10px;
+      padding: 0;
     }
 
     .pixel-canvas {
@@ -71,12 +71,13 @@
 
     .sim-app {
       width: 100%;
-      max-width: 560px;
+      max-width: 100%;
+      min-height: 100dvh;
       background: var(--panel);
-      border: 2px solid var(--line);
-      border-radius: 2px;
-      overflow: hidden;
-      box-shadow: 0 6px 0 #070906, 0 16px 32px rgba(0, 0, 0, 0.78);
+      border: none;
+      border-radius: 0;
+      overflow-x: hidden;
+      box-shadow: none;
       display: flex;
       flex-direction: column;
       gap: 9px;
@@ -105,18 +106,30 @@
     .start-screen {
       position: relative;
       width: 100%;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       background: #0c0f0b;
     }
 
     .poster-wrap {
       position: relative;
-      width: 100%;
+      height: 100dvh;
+      width: auto;
+      max-width: 100vw;
       aspect-ratio: 3 / 4;
       overflow: hidden;
       background: #141912;
+    }
+
+    @media (max-aspect-ratio: 3/4) {
+      .poster-wrap {
+        width: 100vw;
+        height: auto;
+        max-height: 100dvh;
+      }
     }
 
     .poster-img {
@@ -479,13 +492,14 @@
 
     .stage-wrap {
       margin: 0 11px;
+      flex: 1;
       background: var(--panel-2);
       border: 2px solid var(--line);
       border-radius: 2px;
-      padding: 10px;
+      padding: 12px;
       display: none;
       flex-direction: column;
-      gap: 9px;
+      gap: 10px;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
 
@@ -556,7 +570,7 @@
     .hero-scene-box {
       position: relative;
       width: 100%;
-      height: 196px;
+      height: clamp(196px, 28vh, 280px);
       border-radius: 2px;
       overflow: hidden;
       border: 2px solid #3c4a35;
@@ -1010,6 +1024,70 @@
       font-size: 0.72rem;
       color: var(--muted);
     }
+  
+    .hud-home-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      margin-left: auto;
+    }
+    .hud-home-btn:hover { color: var(--ink); border-color: var(--khaki); }
+    .setting-reset-btn {
+      background: #4b2323;
+      color: #fecaca;
+      border: 1px solid #ef4444;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .sim-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: rgba(24, 30, 22, 0.96);
+      color: #f4efe0;
+      border: 1.5px solid var(--gold);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      max-width: 90vw;
+      text-align: center;
+    }
+    .sim-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+  
+    .fs-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--line);
+      color: var(--khaki);
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .fs-btn:hover { color: var(--gold); border-color: var(--gold); }
+
   </style>
 </head>
 <body class="home-mode">
@@ -1017,7 +1095,10 @@
 <div class="sim-app">
   <div class="mil-bar">
     <span>ROK ARMY · FIELD SERVICE SIMULATOR</span>
-    <span class="mil-bar-tag">547 DAYS</span>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="mil-bar-tag">547 DAYS</span>
+      <button type="button" class="fs-btn" id="fullscreenBtn">전체화면</button>
+    </div>
   </div>
 
   <div class="start-screen" id="startScreen">
@@ -1061,6 +1142,10 @@
         <div class="setting-row">
           <span>버튼 클릭 효과음</span>
           <button type="button" class="setting-toggle" id="toggleSfxBtn">ON</button>
+        </div>
+        <div class="setting-row">
+          <span>자동 저장 데이터 초기화</span>
+          <button type="button" class="setting-reset-btn" id="resetSaveBtn">초기화</button>
         </div>
       </div>
     </div>
@@ -1107,6 +1192,7 @@
       <span id="subVerbal" style="color:#fbbf24;">구두 주의: 0 / 3</span>
       <span id="subWarn" style="color:#f87171;">경고 누적: 0 / 3</span>
       <button type="button" class="ach-toggle-btn" id="achToggleBtn">달성 업적 0</button>
+      <button type="button" class="hud-home-btn" id="hudHomeBtn">새 게임</button>
     </div>
   </div>
 
@@ -1179,6 +1265,8 @@
     <button type="button" class="retry-btn" id="retryBtn">이름 정하고 다시 입대하기 ▶</button>
   </div>
 </div>
+
+<div class="sim-toast" id="simToast" role="status" aria-live="polite"></div>
 
 <script>
 (function() {
@@ -1653,6 +1741,44 @@
           badge: "🛡️ 휴대폰 단속 무결점 생존",
           effect: { discipline: 10, merit: 1, officerFavor: 1 },
           feedback: "도박을 권유했던 일부 동기들이 줄줄이 조사를 받으러 갈 때, 당신은 당당히 살아남았습니다!"
+        }
+      ]
+    },
+    fu_jjam_tiger_mascot: {
+      id: "fu_jjam_tiger_mascot",
+      isFollowUp: true,
+      loc: "🐾 부대 생활관 뒤편 · 짬타이거 정식 마스코트 등극",
+      title: "[후속] 대대장도 인정한 부대 마스코트 '짬타이거'",
+      bg: "trail",
+      charIdx: 46,
+      line: "허허, 자네가 챙겨주던 고양이 말이야. 쥐도 잘 잡고 애교도 많아서 대대장님이 사료비 지원해 주시기로 했네!",
+      desc: "당신이 위생과 규칙을 지키며 돌본 덕분에 '짬타이거'가 정식 마스코트로 인정받았습니다.",
+      choices: [
+        {
+          text: "함박웃음을 지으며 짬타이거 머리를 쓰다듬는다.",
+          style: "mod",
+          badge: "🐾 짬타이거 수호자",
+          effect: { morale: 10, trust: 6, merit: 1 },
+          feedback: "사기도 오르고 모범 공로 상점까지 인정받았습니다!"
+        }
+      ]
+    },
+    fu_boiler_hero: {
+      id: "fu_boiler_hero",
+      isFollowUp: true,
+      loc: "🔥 대대 보일러실 · 한파 속 온수 복구 영웅",
+      title: "[후속] 엄태구 행보관의 감동 · 포상휴가 1일 지급!",
+      bg: "office",
+      charIdx: 46,
+      line: "{name}! 어제 밤새 보일러 배관 녹이느라 진짜 고생 많았다! 오늘부터 온수 콸콸 나온다! 휴가 1일 적어놨어!",
+      desc: "추위 속에서 묵묵히 보일러실 복구를 도운 덕분에 전 부대원이 따뜻한 물로 씻을 수 있게 되었습니다.",
+      choices: [
+        {
+          text: "“아닙니다, 전우들이 따뜻하면 됐습니다! 충성!”",
+          style: "mod",
+          badge: "🔥 혹한기 온수 수호 영웅",
+          effect: { leave: 1, morale: 12, trust: 8, officerFavor: 2 },
+          feedback: "포상휴가 1일과 함께 부대원들의 뜨거운 박수를 받았습니다!"
         }
       ]
     }
@@ -4442,6 +4568,38 @@
       ]
     },
     {
+      id: "m5b_trench_hogu",
+      loc: "⛏️ 주둔지 진지공사 현장 · 폭염 속 삽질",
+      title: "진지공사 초과 작업: 자원할 것인가, 적당히 할 것인가",
+      bg: "combat",
+      charIdx: 46,
+      line: "자~ 오늘 목표량 거의 다 채웠는데, 남아서 마무리 정리 좀 더 할 성실한 사람 손들어 봐!",
+      desc: "다들 눈치만 보며 슬금슬금 뒤로 빠지는 상황. 행보관이 누군가 손들기를 기다리고 있습니다.",
+      choices: [
+        {
+          text: "“제가 남아서 깔끔하게 마무리하겠습니다!” 혼자 손을 번쩍 든다.",
+          style: "fm",
+          badge: "⛏️ 진지공사 독박 흑우",
+          effect: { hogu: 2, supply: -12, morale: -8, discipline: 6 },
+          feedback: "남들 다 샤워하고 PX 갈 때 혼자 1시간 반 더 삽질하다 허리가 삐끗했습니다. 포상은 없었습니다."
+        },
+        {
+          text: "조용히 내 구역만 딱 맞춰 정리해 놓고, 남들 움직일 때 자연스럽게 같이 철수한다.",
+          style: "mod",
+          badge: "⚖️ 군생활 눈치 100단",
+          effect: { mod: 2, morale: 6, supply: 2, trust: 4 },
+          feedback: "할 일은 다 했기에 욕도 안 먹고, 체력도 아끼며 동기들과 같이 씻으러 들어갔습니다!"
+        },
+        {
+          text: "삽 던져두고 화장실 가는 척하며 몰래 생활관으로 도망친다.",
+          style: "slacker",
+          risky: true,
+          effect: { discipline: -10, trust: -8, penalty: 1 },
+          feedback: "인원 파악 중 탈영 수준으로 사라진 게 들켜 경고 1회를 받았습니다!"
+        }
+      ]
+    },
+    {
       id: "m6_mosquito",
       loc: "🦟 생활관 · 한여름 모기와의 전쟁",
       title: "불 끄자마자 귀 옆에서 윙윙거리는 전투모기",
@@ -4557,6 +4715,37 @@
           style: "care",
           effect: { trust: 8, morale: 6 },
           feedback: "소소한 행복을 즐기며 하루를 마무리했습니다."
+        }
+      ]
+    },
+    {
+      id: "m10b_weekend_hogu",
+      loc: "🧹 자대 생활관 · 주말 개인정비 시간",
+      title: "선임과 동기의 잡무 떠넘기기",
+      bg: "dorm",
+      charIdx: 47,
+      line: "야 {name}아, 너 어차피 심심하지? 나 사이버지식정보방 가야 하니까 내 총기 손질이랑 분리수거 좀 대신 해줘라~",
+      desc: "모처럼 맞은 꿀 같은 주말 오후, 동기와 선임이 슬쩍 자기 할 일을 떠넘기려 합니다.",
+      choices: [
+        {
+          text: "“어… 그래 알겠어” 웃으며 전부 다 받아서 혼자 해치운다.",
+          style: "care",
+          badge: "🐂 만만한 착한 흑우",
+          effect: { hogu: 2, morale: -10, supply: -8, trust: 2 },
+          feedback: "해줘도 고마워하기는커녕 다음 주에도 또 시킬 눈치입니다. 혼자 현타가 세게 옵니다."
+        },
+        {
+          text: "“미안, 나도 오늘 빨래랑 전화할 거 있어서 바빠. 각자 하자!” 적당히 웃으며 거절한다.",
+          style: "mod",
+          badge: "⚖️ 적당한 거절의 미학",
+          effect: { mod: 2, morale: 8, supply: 4, trust: 4 },
+          feedback: "기분 나쁘지 않게 딱 잘라 거절하자 상대도 '아, 그래? 알겠어' 하고 자기 일을 직접 했습니다!"
+        },
+        {
+          text: "짜증 내며 크게 싸움을 벌여 생활관 분위기를 얼어붙게 만든다.",
+          style: "slacker",
+          effect: { trust: -10, discipline: -6, morale: -6 },
+          feedback: "소리가 커져 당직사관에게 불려 가 주의를 받았습니다."
         }
       ]
     },
@@ -4733,287 +4922,6 @@
           style: "slacker",
           effect: { discipline: -6, trust: -6 },
           feedback: "동기들이 '언제까지 쉴 거냐'며 눈치를 주었습니다."
-        }
-      ]
-    },
-    {
-      id: "m18_sergeant_up",
-      loc: "🎖️ 생활관 · 드디어 병장 진급",
-      title: "하늘 아래 두려울 것 없는 병장 계급장 수여",
-      bg: "dorm",
-      charIdx: 18,
-      line: "크으 {name} 병장! 이제 너도 꺾였네. 말년이라고 너무 풀어지진 마라!",
-      desc: "드디어 최고참 병장 계급장을 달고 생활관의 큰형이 되었습니다.",
-      choices: [
-        {
-          text: "“끝까지 후임들 모범이 되는 병장이 되겠습니다!” 다짐한다.",
-          style: "fm",
-          effect: { discipline: 10, trust: 10, love: 1 },
-          feedback: "모두가 존경하는 듬직한 최고참으로 자리매김했습니다."
-        },
-        {
-          text: "“이제 나도 침상에서 눕기만 할란다~” 여유를 부린다.",
-          style: "slacker",
-          effect: { morale: 10, discipline: -4 },
-          feedback: "행복한 말년 병장의 기분을 만끽했습니다."
-        }
-      ]
-    },
-    {
-      id: "m19_night_alert",
-      loc: "🌙 연대 본부 상황실 · 병장 심야 당직",
-      title: "새벽 3시 탄약고 센서 비상벨 오작동 소동",
-      bg: "night_duty",
-      charIdx: 16,
-      line: "{name} 병장! 탄약고 2번 구역 침입 경보가 울렸다. 즉각 초동조치조 이끌고 확인해!",
-      desc: "비 오는 새벽 당직 중 탄약고 비상벨이 요란하게 울렸습니다.",
-      choices: [
-        {
-          text: "초동조치조를 이끌고 빗속을 달려 현장을 확인하고 완벽히 보고한다.",
-          style: "fm",
-          badge: "⚡ 완벽한 야간 초동조치",
-          effect: { discipline: 16, supply: -4, trust: 10, leave: 1, love: 1 },
-          feedback: "야생 고양이로 판명되었지만 신속한 대응으로 포상휴가 1일을 받았습니다!"
-        },
-        {
-          text: "CCTV부터 꼼꼼히 돌려 확인하고 오작동 여부를 침착하게 보고한다.",
-          style: "care",
-          effect: { discipline: 10, trust: 6 },
-          feedback: "헛걸음 없이 깔끔하게 원인을 파악해 칭찬받았습니다."
-        },
-        {
-          text: "“어차피 고양이겠죠~” 하고 보고를 10분 늦게 올린다.",
-          style: "slacker",
-          risky: true,
-          effect: { discipline: -16, penalty: 1 },
-          feedback: "안일한 대처로 당직사관에게 크게 혼나고 경고 1회를 받았습니다."
-        }
-      ]
-    },
-    {
-      id: "m20_last_leave",
-      loc: "✈️ 말년 정기휴가 · 사회 적응 연습",
-      title: "전역 전 마지막 말년 휴가, 사회 친구들과의 술자리",
-      bg: "trail",
-      charIdx: 0,
-      line: "야 {name}아, 너 이제 곧 민간인 되네? 전역하면 바로 취업할 거냐?",
-      desc: "마지막 휴가를 나와 사회에 있는 친구들과 미래에 대해 이야기를 나눕니다.",
-      choices: [
-        {
-          text: "과음하지 않고 일찍 귀가해 전역 후 계획표를 차분히 세운다.",
-          style: "fm",
-          effect: { morale: 10, discipline: 6 },
-          feedback: "건강한 컨디션으로 복귀해 전역 준비를 이어갔습니다."
-        },
-        {
-          text: "밤새 달리며 놀다가 복귀 당일 숙취로 하루 종일 앓아눕는다.",
-          style: "slacker",
-          effect: { supply: -8, morale: -4 },
-          feedback: "전역 전 마지막 체력 소모가 컸습니다."
-        }
-      ]
-    },
-    {
-      id: "m21_photo",
-      loc: "📸 중대 연병장 · 전역 기념 사진 촬영",
-      title: "정든 소대원들과 함께 남기는 단체 사진",
-      bg: "field",
-      charIdx: 48,
-      line: "{name} 병장님! 여기서 다 같이 하트 포즈 한 번 찍으시죠!",
-      desc: "함께 땀 흘렸던 동기·후임들과 기념사진을 찍는 날입니다.",
-      choices: [
-        {
-          text: "다 같이 유쾌한 포즈로 환하게 웃으며 평생 남을 사진을 찍는다.",
-          style: "care",
-          effect: { morale: 14, trust: 14 },
-          feedback: "군생활 중 가장 밝은 웃음이 담긴 사진이 완성되었습니다."
-        }
-      ]
-    },
-    {
-      id: "m22_final_duty",
-      loc: "🛡️ 말년 최종 임무 · 보직별 인수인계",
-      title: "전역 50일 전, 후임과의 마지막 합동 점검",
-      bg: "gp_fence",
-      isDanger: true,
-      charIdx: 41,
-      line: "{name} 병장님! 이제 곧 전역이신데 마지막 점검까지 직접 함께해 주실 겁니까?",
-      desc: "전역을 앞둔 마지막 대규모 점검 및 인수인계 날입니다. 끝까지 책임질지, 말년 특권을 누릴지 선택해야 합니다.",
-      choices: [
-        {
-          text: "백골 전사 정신으로 마지막 구역까지 후임과 꼼꼼히 확인하고 노하우를 넘긴다.",
-          style: "fm",
-          badge: "📘 완벽한 말년 인수인계",
-          effect: { discipline: 15, trust: 14, love: 1 },
-          feedback: "마지막까지 흔들림 없는 전설의 선임으로 남았습니다!"
-        },
-        {
-          text: "후임이 주도하게 두고 옆에서 따뜻하게 코칭하며 마무리를 돕는다.",
-          style: "care",
-          effect: { trust: 10, discipline: 6 },
-          feedback: "후임들이 자신감을 얻으며 훈훈하게 인수인계를 마쳤습니다."
-        },
-        {
-          text: "“야, 말년한테 이런 걸 시키냐? 대충 싸인해” 하고 보고서만 조작한다.",
-          style: "slacker",
-          risky: true,
-          badge: "🚨 말년 태만 적발",
-          effect: { discipline: -22, trust: -12, penalty: 2 },
-          feedback: "불시 확인에 걸려 전역 직전 대형 징계 경고 2회를 받았습니다!"
-        }
-      ]
-    },
-    {
-      id: "m23_suit",
-      loc: "👔 생활관 · 전역복(개구리/디지털) 오바로크",
-      title: "전역모와 전역복에 수놓는 1년 6개월의 자부심",
-      bg: "dorm",
-      charIdx: 40,
-      line: "{name} 병장, 전역복 마크 삐뚤어지지 않게 잘 다려놨냐?",
-      desc: "전역식 날 입을 전역복을 다림질하며 지나온 날들을 되돌아봅니다.",
-      choices: [
-        {
-          text: "정성스럽게 다림질해 각을 딱 잡으며 전역을 실감한다.",
-          style: "fm",
-          effect: { morale: 10, discipline: 6 },
-          feedback: "깨끗하게 다려진 군복을 보니 가슴이 뭉클해집니다."
-        }
-      ]
-    },
-    {
-      id: "m24_gear_return",
-      loc: "🎒 보급창고 · 개인 장구류 반납",
-      title: "방독면·수통·군장 전 품목 반납 검사",
-      bg: "office",
-      charIdx: 46,
-      line: "{name} 병장, 수통이랑 반합 빠진 거 없이 다 챙겨왔나?",
-      desc: "1년 6개월간 나와 함께했던 개인 장구류를 반납하는 날입니다.",
-      choices: [
-        {
-          text: "미리 깨끗이 씻어 말려둔 장구류를 100% 완벽히 반납한다.",
-          style: "fm",
-          effect: { discipline: 10 },
-          feedback: "단 한 품목도 분실 없이 한 번에 통과했습니다!"
-        },
-        {
-          text: "전투화 한 켤레를 못 찾아 창고에서 한참 헤매다 겨우 찾는다.",
-          style: "slacker",
-          effect: { morale: -4 },
-          feedback: "진땀을 뺐지만 어찌어찌 반납을 마쳤습니다."
-        }
-      ]
-    },
-    {
-      id: "m25_advice",
-      loc: "☕ 생활관 휴게실 · 후임들의 고민 상담",
-      title: "이제 막 이병 달고 힘들어하는 후임에게 건네는 한마디",
-      bg: "dorm",
-      charIdx: 45,
-      line: "{name} 병장님… 저도 병장님처럼 전역할 날이 올까요?",
-      desc: "입대한 지 얼마 안 된 후임이 달력을 보며 한숨을 쉽니다.",
-      choices: [
-        {
-          text: "“나도 첫날엔 까마득했는데 벌써 나가네. 너도 금방이야, 힘내!”",
-          style: "care",
-          effect: { trust: 12, morale: 10 },
-          feedback: "진심 어린 위로에 후임의 눈빛이 다시 반짝이기 시작했습니다."
-        }
-      ]
-    },
-    {
-      id: "m26_letter_mom",
-      loc: "✉️ 생활관 책상 · 전역 10일 전",
-      title: "입대 날 뵈었던 부모님께 쓰는 전역 감사 편지",
-      bg: "dorm",
-      charIdx: 0,
-      line: "{name}아, 이제 열흘 뒤면 집에 가서 어머니 밥 먹겠네.",
-      desc: "547일 동안 뒤에서 묵묵히 응원해 주신 부모님이 떠오릅니다.",
-      choices: [
-        {
-          text: "전역 날 직접 드리려고 진심을 꾹꾹 눌러 담아 편지를 쓴다.",
-          style: "care",
-          effect: { morale: 12 },
-          feedback: "마음이 따뜻해지며 마지막 열흘을 경건히 보낼 준비를 합니다."
-        }
-      ]
-    },
-    {
-      id: "m27_clean_bed",
-      loc: "🧹 제2생활관 · 전역 전날 밤",
-      title: "내 자리에 남기는 작은 선물과 마지막 점호",
-      bg: "dorm",
-      charIdx: 48,
-      line: "{name} 병장님… 내일이면 진짜 가시는군요. 오늘 밤 잠 안 오시겠습니다!",
-      desc: "드디어 내일 아침이면 위병소를 걸어 나갑니다. 침상을 마지막으로 정리합니다.",
-      choices: [
-        {
-          text: "내가 쓰던 옷걸이와 세제, 소소한 간식을 후임 관물대에 몰래 넣어둔다.",
-          style: "care",
-          effect: { trust: 14, morale: 12 },
-          feedback: "마지막까지 멋진 선임의 뒷모습을 남겼습니다."
-        }
-      ]
-    },
-    {
-      id: "m5b_trench_hogu",
-      loc: "⛏️ 주둔지 진지공사 현장 · 폭염 속 삽질",
-      title: "진지공사 초과 작업: 자원할 것인가, 적당히 할 것인가",
-      bg: "combat",
-      charIdx: 46,
-      line: "자~ 오늘 목표량 거의 다 채웠는데, 남아서 마무리 정리 좀 더 할 성실한 사람 손들어 봐!",
-      desc: "다들 눈치만 보며 슬금슬금 뒤로 빠지는 상황. 행보관이 누군가 손들기를 기다리고 있습니다.",
-      choices: [
-        {
-          text: "“제가 남아서 깔끔하게 마무리하겠습니다!” 혼자 손을 번쩍 든다.",
-          style: "fm",
-          badge: "⛏️ 진지공사 독박 흑우",
-          effect: { hogu: 2, supply: -12, morale: -8, discipline: 6 },
-          feedback: "남들 다 샤워하고 PX 갈 때 혼자 1시간 반 더 삽질하다 허리가 삐끗했습니다. 포상은 없었습니다."
-        },
-        {
-          text: "조용히 내 구역만 딱 맞춰 정리해 놓고, 남들 움직일 때 자연스럽게 같이 철수한다.",
-          style: "mod",
-          badge: "⚖️ 군생활 눈치 100단",
-          effect: { mod: 2, morale: 6, supply: 2, trust: 4 },
-          feedback: "할 일은 다 했기에 욕도 안 먹고, 체력도 아끼며 동기들과 같이 씻으러 들어갔습니다!"
-        },
-        {
-          text: "삽 던져두고 화장실 가는 척하며 몰래 생활관으로 도망친다.",
-          style: "slacker",
-          risky: true,
-          effect: { discipline: -10, trust: -8, penalty: 1 },
-          feedback: "인원 파악 중 탈영 수준으로 사라진 게 들켜 경고 1회를 받았습니다!"
-        }
-      ]
-    },
-    {
-      id: "m10b_weekend_hogu",
-      loc: "🧹 자대 생활관 · 주말 개인정비 시간",
-      title: "선임과 동기의 잡무 떠넘기기",
-      bg: "dorm",
-      charIdx: 47,
-      line: "야 {name}아, 너 어차피 심심하지? 나 사이버지식정보방 가야 하니까 내 총기 손질이랑 분리수거 좀 대신 해줘라~",
-      desc: "모처럼 맞은 꿀 같은 주말 오후, 동기와 선임이 슬쩍 자기 할 일을 떠넘기려 합니다.",
-      choices: [
-        {
-          text: "“어… 그래 알겠어” 웃으며 전부 다 받아서 혼자 해치운다.",
-          style: "care",
-          badge: "🐂 만만한 착한 흑우",
-          effect: { hogu: 2, morale: -10, supply: -8, trust: 2 },
-          feedback: "해줘도 고마워하기는커녕 다음 주에도 또 시킬 눈치입니다. 혼자 현타가 세게 옵니다."
-        },
-        {
-          text: "“미안, 나도 오늘 빨래랑 전화할 거 있어서 바빠. 각자 하자!” 적당히 웃으며 거절한다.",
-          style: "mod",
-          badge: "⚖️ 적당한 거절의 미학",
-          effect: { mod: 2, morale: 8, supply: 4, trust: 4 },
-          feedback: "기분 나쁘지 않게 딱 잘라 거절하자 상대도 '아, 그래? 알겠어' 하고 자기 일을 직접 했습니다!"
-        },
-        {
-          text: "짜증 내며 크게 싸움을 벌여 생활관 분위기를 얼어붙게 만든다.",
-          style: "slacker",
-          effect: { trust: -10, discipline: -6, morale: -6 },
-          feedback: "소리가 커져 당직사관에게 불려 가 주의를 받았습니다."
         }
       ]
     },
@@ -5511,200 +5419,6 @@
       ]
     },
     {
-      id: "m28u_senior_advice",
-      loc: "💬 생활관 침상 · 후임의 진로 고민 상담",
-      title: "새벽 불침번 교대 후 후임이 건넨 진로 고민",
-      bg: "dorm",
-      charIdx: 42,
-      line: "{name} 병장님, 전역하고 나면 뭘 해야 할지 너무 막막합니다… 조언 좀 해주세요.",
-      desc: "전역이 코앞으로 다가온 밤, 후임이 진지하게 사회 복귀 고민을 털어놓습니다.",
-      choices: [
-        {
-          text: "내 경험과 적당한 현실 조언을 담아 따뜻하게 격려해 준다.",
-          style: "care",
-          badge: "💬 든든한 인생 선배",
-          effect: { mod: 1, trust: 12, morale: 8, love: 1 },
-          feedback: "후임이 눈을 반짝이며 고맙다고 인사했습니다."
-        },
-        {
-          text: "‘군생활이나 똑바로 해’ 하고 차갑게 잘라버린다.",
-          style: "slacker",
-          effect: { trust: -8, morale: -4 },
-          feedback: "대화가 끊기며 어색한 침묵만 흘렀습니다."
-        }
-      ]
-    },
-    {
-      id: "m28v_photo_album",
-      loc: "📸 연병장 · 전역 기념 생활관 단체사진",
-      title: "소대원·간부들과 함께 남기는 547일의 기록",
-      bg: "trail",
-      charIdx: 1,
-      line: "{name} 병장! 오늘 날씨 기가 막히다. 생활관 애들이랑 다 같이 사진 한 방 찍자!",
-      desc: "분대장부터 막내 이병까지 모두 연병장에 모여 전역 기념사진을 찍습니다.",
-      choices: [
-        {
-          text: "환하게 웃으며 동기·후임들과 어깨동무하고 포즈를 취한다.",
-          style: "care",
-          badge: "📸 547일 청춘 단체사진",
-          effect: { morale: 12, trust: 10 },
-          feedback: "평생 간직할 멋진 군생활 사진이 남았습니다!"
-        },
-        {
-          text: "부끄럽다고 뒤로 빠지다 구석에 작게 찍힌다.",
-          style: "slacker",
-          effect: { morale: 2 },
-          feedback: "그래도 추억의 한 장은 남겼습니다."
-        }
-      ]
-    },
-    {
-      id: "m28w_px_treat",
-      loc: "🛒 자대 PX · 말년 병장의 마지막 탕진잼",
-      title: "후임들에게 쏘는 PX 마지막 냉동 파티",
-      bg: "dorm",
-      charIdx: 45,
-      line: "우와 {name} 병장님! 진짜 치킨이랑 피자 다 사주시는 겁니까?! 감사합니다!",
-      desc: "월급과 적금을 모아둔 말년 병장, 마지막으로 생활관 후임들에게 한 턱 쏠 기회입니다.",
-      choices: [
-        {
-          text: "딱 예산 범위 내에서 정을 나눌 만큼만 냉동·음료수를 시원하게 쏜다.",
-          style: "mod",
-          badge: "🛒 적당한 말년의 플렉스",
-          effect: { mod: 1, trust: 12, morale: 10 },
-          feedback: "지갑도 지키고 후임들의 환호도 받았습니다!"
-        },
-        {
-          text: "카드 한도 초과될 때까지 다 긁어주고 다음 달 카드값에 눈물 흘린다.",
-          style: "care",
-          effect: { hogu: 1, trust: 12, morale: -4 },
-          feedback: "후임들은 행복했지만 통장 잔고가 0원이 되었습니다."
-        }
-      ]
-    },
-    {
-      id: "m28x_suit_fit",
-      loc: "👔 생활관 · 전역복 전투복 다림질 및 마크 부착",
-      title: "전역모·전역복 오바로크 마무리",
-      bg: "dorm",
-      charIdx: 48,
-      line: "{name} 병장님, 전역복 각이 예술입니다! 예비군 마크 위치 딱 맞습니까?",
-      desc: "전역식 날 입을 전투복과 전역모를 정성껏 손질하는 시간입니다.",
-      choices: [
-        {
-          text: "깔끔하게 정복 규정에 맞춰 다림질해 완벽한 핏을 완성한다.",
-          style: "mod",
-          effect: { discipline: 8, morale: 10 },
-          feedback: "거울 속 내 모습이 어느 때보다 늠름해 보입니다."
-        }
-      ]
-    },
-    {
-      id: "m28y_clean_locker",
-      loc: "🧹 생활관 · 관물대 비우기 & 마지막 청소",
-      title: "1년 6개월 정든 관물대 정리",
-      bg: "dorm",
-      charIdx: 42,
-      line: "{name} 병장님 자리에 이제 내일 전입 오는 신병이 들어온답니다.",
-      desc: "547일 동안 내 집이었던 관물대와 침상을 깨끗이 비우고 닦아줍니다.",
-      choices: [
-        {
-          text: "후임과 신병을 위해 관물대 먼지를 깔끔히 닦고 작은 응원의 메모를 남긴다.",
-          style: "care",
-          badge: "✨ 아름다운 뒷모습",
-          effect: { trust: 10, morale: 10 },
-          feedback: "마지막까지 품격 있는 병장의 모습을 보여주었습니다."
-        }
-      ]
-    },
-    {
-      id: "m28z_officer_bye",
-      loc: "🫡 중대장실 · 간부들과의 마지막 작별 인사",
-      title: "엄태구 행보관·소대장·간부들과의 악수",
-      bg: "office",
-      charIdx: 13,
-      line: "{name} 병장, 1년 6개월 동안 정말 수고 많았다. 사회 나가서도 건강하고 승승장구해라!",
-      desc: "전역 신고를 마치고 중대 간부들과 마지막 인사를 나눕니다.",
-      choices: [
-        {
-          text: "각 잡힌 마지막 경례와 함께 '그동안 감사했습니다!' 힘차게 인사한다.",
-          style: "mod",
-          effect: { discipline: 10, morale: 12, trust: 10 },
-          feedback: "간부들의 박수 속에 위병소로 향합니다."
-        }
-      ]
-    },
-    {
-      id: "m28za_letter_home",
-      loc: "✉️ 생활관 침상 · 전역 전날 밤 부모님께 쓰는 편지",
-      title: "547일 무사 완주를 앞둔 마지막 밤",
-      bg: "dorm",
-      charIdx: 0,
-      line: "{name}아, 우리가 훈련소에서 전투화 바꾸던 게 엊그제 같은데 내일이 진짜 전역이다!",
-      desc: "입대 동기 윤성민과 함께 침상에 앉아 지난 1년 6개월을 돌아봅니다.",
-      choices: [
-        {
-          text: "부모님과 동생에게 건강히 돌아간다는 진심 어린 문자를 보낸다.",
-          style: "care",
-          badge: "💌 547일 무사 귀환",
-          effect: { morale: 12, trust: 8 },
-          feedback: "내일 아침, 드디어 위병소 밖으로 나섭니다!"
-        }
-      ]
-    },
-    {
-      id: "m28zb_last_night_watch",
-      loc: "🌙 자대 위병소 · 마지막 밤 불침번 면제 배려",
-      title: "후임들이 챙겨준 말년 마지막 날의 배려",
-      bg: "night_duty",
-      charIdx: 45,
-      line: "{name} 병장님, 오늘 마지막 밤은 푹 주무십시오! 저희가 근무 다 서겠습니다!",
-      desc: "전역 전날 밤, 후임들이 자발적으로 마지막 밤 근무를 대신 서주겠다고 합니다.",
-      choices: [
-        {
-          text: "고맙다며 음료수 한 박스 쥐여주고 감사히 푹 잔다.",
-          style: "mod",
-          effect: { morale: 12, trust: 10 },
-          feedback: "훈훈한 분위기 속에서 군생활 마지막 밤을 편히 보냈습니다."
-        }
-      ]
-    },
-    {
-      id: "m28zc_gate_prep",
-      loc: "🥾 자대 정문 앞 · 전역 가방 꾸리기",
-      title: "군번줄을 매만지며 맞이한 전역 당일 아침",
-      bg: "trail",
-      charIdx: 1,
-      line: "야 {name} 병장, 다 챙겼냐? 위병소 나가면 이제 진짜 민간인이다!",
-      desc: "전역 당일 아침, 모든 장비를 반납하고 전역증과 가방을 들었습니다.",
-      choices: [
-        {
-          text: "동기들과 힘차게 구호를 외치며 위병소 문을 향해 발걸음을 뗀다.",
-          style: "mod",
-          effect: { morale: 15, trust: 10 },
-          feedback: "설레는 마음으로 위병소 앞에 섰습니다!"
-        }
-      ]
-    },
-    {
-      id: "m28zd_final_salute",
-      loc: "🌅 부대 위병소 밖 · 547일 대장정의 끝",
-      title: "드디어 울려 퍼진 '전역을 명받았습니다!'",
-      bg: "trail",
-      charIdx: 46,
-      line: "{name}! 어디 가든 지금처럼 적당히, 똑똑하게, 건강하게 잘 살아라! 충성!",
-      desc: "엄태구 행보관과 전우들의 경례를 받으며 위병소 밖으로 한 걸음 내디뎠습니다.",
-      choices: [
-        {
-          text: "뒤돌아 마지막 경례를 올리고 자유의 하늘을 향해 힘차게 걸어 나간다!",
-          style: "mod",
-          badge: "🎖️ 100턴 · 547일 만기 전역",
-          effect: { morale: 20, trust: 15 },
-          feedback: "길고 길었던 1년 6개월의 군생활이 완벽히 마무리되었습니다!"
-        }
-      ]
-    },
-    {
       id: "t1_haircut",
       loc: "✂️ 자대 이발실 · 정기 두발 정리 날",
       title: "[눈치싸움] 이발병 동기의 '시원하게 조금만 더 쳐줄까?'",
@@ -5985,20 +5699,845 @@
       ]
     },
     {
-      id: "m28_discharge",
-      loc: "🌅 부대 정문 위병소 · 547일 만기 전역 당일!",
-      title: "2028년 6월 13일, 1년 6개월의 마침표",
-      bg: "discharge",
-      charIdx: 48,
-      line: "{name} 병장님! 2026년 12월에 입대해서 드디어 오늘 전역하십니다! 충성!!",
-      desc: "눈부신 아침 햇살 아래, 정든 전우들의 경례를 받으며 위병소를 나섭니다.",
+      id: "n1_sajibang_war",
+      loc: "💻 부대 싸지방(사이버지식정보방) · 오전 9시 59분",
+      title: "[생활] 복학 수강신청·티켓팅 대란과 싸지방 렉",
+      bg: "office",
+      charIdx: 17,
+      line: "야 {name}! 1분 뒤면 수강신청 오픈인데 내 자리 인터넷이 갑자기 멈췄다! 어떻게 하지?!",
+      desc: "일과 중 잠깐 허락받은 싸지방 시간. 동기들이 일제히 F5를 누르느라 회선이 마비될 지경입니다.",
       choices: [
         {
-          text: "거수경례로 화답하며 씩씩하게 위병소 밖으로 첫발을 내딛는다!",
+          text: "연등·주말에 미리 시간표를 3안까지 짜두고 차분히 1순위를 클릭한다.",
+          style: "mod",
+          badge: "💻 싸지방 광클 장인",
+          effect: { mod: 2, morale: 8, discipline: 4 },
+          feedback: "서버가 느렸지만 미리 대비해 둔 덕분에 핵심 과목 수강신청에 성공했습니다!"
+        },
+        {
+          text: "동기 자리까지 대신 잡아주겠다고 두 대를 동시에 조작하다 둘 다 로그아웃된다.",
+          style: "care",
+          effect: { hogu: 1, morale: -10, trust: -4 },
+          feedback: "양쪽 다 올클 실패... 동기도 울고 나도 울었습니다."
+        },
+        {
+          text: "일과 복귀 시간을 넘겨서까지 '딱 한 번만 더!'를 외치다 당직사관에게 적발된다.",
+          style: "slacker",
+          risky: true,
+          effect: { discipline: -10, verbal: 1 },
+          feedback: "싸지방 이용 시간 초과로 구두 주의 1회를 받았습니다!"
+        }
+      ]
+    },
+    {
+      id: "n2_jjam_tiger",
+      loc: "🐾 부대 생활관 뒤편 · 저녁 식사 후 분리수거장",
+      title: "[에피소드] 부대 고양이 '짬타이거'와의 조우",
+      bg: "trail",
+      charIdx: 12,
+      line: "병장님… 아니 {name} 선임님! 여기 새끼 고양이가 다리를 절고 있는데 참치캔이라도 좀 줄까요?",
+      desc: "부대 안을 어슬렁거리는 길고양이 '짬타이거'가 생활관 앞까지 내려왔습니다. 위생 문제로 취사장 접근은 금지돼 있습니다.",
+      choices: [
+        {
+          text: "생활관 밖에 몰래 두지 말고, 위생 구역 밖 지정된 장소에 깨끗이 물과 사료만 챙겨주고 뒤처리한다.",
+          style: "mod",
+          followUp: "fu_jjam_tiger_mascot",
+          effect: { mod: 2, morale: 8, trust: 6 },
+          feedback: "깔끔하게 관리한 덕분에 악취나 벌레 문제 없이 고양이도 건강해졌습니다!"
+        },
+        {
+          text: "생활관 침대 밑에 몰래 숨겨서 키우려다 야간 점호 때 '야옹' 소리가 울려 퍼진다.",
+          style: "slacker",
+          risky: true,
+          effect: { discipline: -12, penalty: 1 },
+          feedback: "생활관 내 동물 반입 적발로 경고 1회를 받았습니다!"
+        },
+        {
+          text: "매달 내 월급으로 비싼 간식을 사 와 다른 선임들 몫까지 고양이 밥 당번을 자처한다.",
+          style: "care",
+          effect: { hogu: 1, supply: -6, morale: 4 },
+          feedback: "고양이는 좋아하지만 지갑과 체력이 얇아졌습니다."
+        }
+      ]
+    },
+    {
+      id: "n3_password_check",
+      loc: "🌙 부대 탄약고 초소 · 자정 순찰 돌발 상황",
+      title: "[긴장] 작전장교의 불시 암구호 확인!",
+      bg: "night_duty",
+      charIdx: 39,
+      line: "정지! 오늘 야간 암구호 문어와 답어가 뭐지? 바로 대답해 보게.",
+      desc: "한밤중 순찰을 나온 안지현 소령이 갑자기 암구호를 묻습니다. 순간 오늘 암구호가 가물가물합니다!",
+      choices: [
+        {
+          text: "근무 교대 전 손등 메모가 아니라 머릿속으로 외워둔 연상법('백두산-한라산')을 침착하게 외친다.",
+          style: "mod",
+          badge: "🌙 암구호 철통 암기",
+          effect: { mod: 2, discipline: 10, officerFavor: 2, merit: 1 },
+          feedback: "1초의 망설임도 없이 정확한 답어를 외쳐 작전장교에게 크게 칭찬받았습니다!"
+        },
+        {
+          text: "당황해서 어제 암구호를 외치다가 바로 얼어붙는다.",
+          style: "slacker",
+          risky: true,
+          effect: { discipline: -10, verbal: 1 },
+          feedback: "경계근무 수칙 미숙으로 구두 주의 1회를 받았습니다."
+        },
+        {
+          text: "총을 내려놓고 주머니 속 수첩을 뒤적거리며 한참 찾는다.",
           style: "fm",
-          badge: "🎖️ 547일 만기 전역 완주",
+          effect: { discipline: -6, supply: -4, verbal: 1 },
+          feedback: "초병이 총기를 소홀히 했다고 지적받으며 구두 주의 1회를 받았습니다."
+        }
+      ]
+    },
+    {
+      id: "n4_star_festival",
+      loc: "🎤 사단 연병장 · 1년에 단 한 번뿐인 위문공연!",
+      title: "[축제] 걸그룹 위문공연 방문과 열광의 도가니",
+      bg: "field",
+      charIdx: 47,
+      line: "야 {name}!! 오늘 10년 만에 최고 인기 걸그룹 온단다! 맨 앞자리 사수하러 지금 뛰자!!",
+      desc: "전 부대가 들썩이는 위문공연 날! 이미 연병장은 인산인해입니다.",
+      choices: [
+        {
+          text: "질서 유지 라인 안에서 적당히 시야 좋은 자리에 앉아 신나게 떼창하며 스트레스를 날린다.",
+          style: "mod",
+          badge: "🎤 위문공연 떼창 마스터",
+          effect: { mod: 2, morale: 16, trust: 4 },
+          feedback: "안전사고 없이 신나게 즐기며 군생활 최고의 에너지를 충전했습니다!"
+        },
+        {
+          text: "무대 바로 앞 펜스를 넘어 무리하게 뛰어들다 헌병에게 끌려 나간다.",
+          style: "slacker",
+          risky: true,
+          effect: { discipline: -14, penalty: 1 },
+          feedback: "공연장 질서 문란으로 경고 1회를 받았습니다!"
+        },
+        {
+          text: "공연은 못 보고 선임·간부들 음료수 심부름과 행사 뒷정리 자원봉사를 혼자 다 한다.",
+          style: "care",
+          effect: { hogu: 1, morale: -10, supply: -6 },
+          feedback: "무대 소리만 멀리서 들으며 빈 병만 치우다 끝났습니다..."
+        }
+      ]
+    },
+    {
+      id: "n5_night_snack_bbogle",
+      loc: "🍜 생활관 휴게실 · 주말 밤 야식 타임",
+      title: "[먹방] 건빵튀김 vs 뽀글이, 군대 야식 황금 레시피",
+      bg: "dorm",
+      charIdx: 15,
+      line: "야 {name}, 오늘 취사반에서 식용유랑 설탕 좀 얻어왔어! 건빵튀김이랑 뽀글이 같이 해 먹을래?",
+      desc: "주말 밤, 생활관 동기들이 야식 냄새에 하나둘 모여듭니다. 단, 점호 20분 전입니다.",
+      choices: [
+        {
+          text: "점호 시간 맞춰 소량만 깔끔히 뽀글이 해 먹고 흔적 없이 설거지·환기까지 마친다.",
+          style: "mod",
+          badge: "🍜 야식 시간관리 달인",
+          effect: { mod: 2, morale: 10, trust: 6 },
+          feedback: "맛도 챙기고 점호 점검도 완벽하게 통과했습니다!"
+        },
+        {
+          text: "화기 사용 금지 구역에서 몰래 버너를 켜고 건빵을 튀기다 화재경보기가 울린다.",
+          style: "slacker",
+          risky: true,
+          effect: { discipline: -16, penalty: 1 },
+          feedback: "생활관 내 화기 취급으로 경고 1회 및 사유서 작성 당첨!"
+        },
+        {
+          text: "동기·선임 10인분 뽀글이를 혼자 다 끓여주다 정작 내 라면은 퉁퉁 불어버린다.",
+          style: "care",
+          effect: { hogu: 1, supply: -4, morale: -4 },
+          feedback: "남들만 배불리 먹이고 나는 불어 터진 면발만 먹었습니다."
+        }
+      ]
+    },
+    {
+      id: "n6_shooting_star",
+      loc: "🌠 야간 경계초소 · 새벽 2시 맑은 겨울 하늘",
+      title: "[감성] 초소 위를 가른 별똥별과 전우의 속마음",
+      bg: "night_duty",
+      charIdx: 9,
+      line: "와 {name}아, 방금 봤냐?! 별똥별 떨어졌어! 너 전역하면 제일 먼저 뭐 하고 싶냐?",
+      desc: "추운 새벽이지만 하늘엔 별이 쏟아질 듯합니다. 동기가 진지하게 미래 이야기를 꺼냅니다.",
+      choices: [
+        {
+          text: "전방 주시를 유지한 채 동기와 소소한 전역 후 계획을 나누며 서로 힘을 북돋운다.",
+          style: "mod",
+          badge: "🌠 별밤의 전우애",
+          effect: { mod: 2, morale: 10, trust: 8, discipline: 4 },
+          feedback: "경계 태세도 잃지 않고 동기와의 우정도 깊어졌습니다!"
+        },
+        {
+          text: "하늘만 올려다보며 두 눈 감고 5분간 소원 빌다가 순찰 온 간부 인기척을 못 듣는다.",
+          style: "slacker",
+          effect: { discipline: -8, verbal: 1 },
+          feedback: "전방 경계 소홀로 구두 주의 1회를 받았습니다."
+        },
+        {
+          text: "동기 핫팩이 식었다고 내 핫팩 두 개를 다 줘버리고 추위에 덜덜 떤다.",
+          style: "care",
+          effect: { hogu: 1, supply: -8, trust: 4 },
+          feedback: "동기는 따뜻했지만 다음 날 감기 기운으로 고생했습니다."
+        }
+      ]
+    },
+    {
+      id: "n7_tug_of_war",
+      loc: "🪢 사단 연병장 · 대대 체육대회 줄다리기 결승",
+      title: "[승부] 행보관의 자존심이 걸린 중대 대항 줄다리기!",
+      bg: "field",
+      charIdx: 46,
+      line: "야 우리 중대 우승하면 내일 오전 체력단련 뺀다! 다들 허리 뒤로 눕고 신호에 맞춰 당겨!!",
+      desc: "상대 중대와 팽팽한 줄다리기 결승전! 행보관 눈빛이 이글거립니다.",
+      choices: [
+        {
+          text: "무릎과 허리 각도를 낮추고 구령에 맞춰 힘과 호흡을 조절해 부상 없이 우승을 이끈다.",
+          style: "mod",
+          badge: "🏆 체육대회 줄다리기 우승",
+          effect: { mod: 2, morale: 12, trust: 8, officerFavor: 1 },
+          feedback: "완벽한 팀워크로 우승! 다음 날 오전 휴식도 따냈습니다!"
+        },
+        {
+          text: "혼자 영웅이 되겠다며 밧줄을 팔에 감고 무리하게 버티다 손목 인대가 삐끗한다.",
+          style: "fm",
+          effect: { hogu: 1, supply: -12, morale: -4 },
+          feedback: "승부욕이 과해 며칠간 보호대를 차고 다녀야 했습니다."
+        },
+        {
+          text: "당기는 척만 하며 팔 힘만 쏙 빼고 있다가 바로 앞 선임에게 들킨다.",
+          style: "slacker",
+          effect: { trust: -10, morale: -6 },
+          feedback: "전우애가 없다는 눈총을 한 몸에 받았습니다."
+        }
+      ]
+    },
+    {
+      id: "n8_locker_inspection",
+      loc: "🗄️ 자대 생활관 · 불시 관물대 정밀 점검",
+      title: "[위기] 불시 관물대 수색! 선임이 맡긴 검은 비닐봉지",
+      bg: "dorm",
+      charIdx: 16,
+      line: "전원 관물대 문 열어! 오늘 반입 금지 물품이랑 정리 상태 전부 확인한다!",
+      desc: "당직사관 서준호 대위가 생활관에 들이닥쳤습니다. 어제 선임이 잠시 맡겨둔 검은 봉지가 눈에 들어옵니다.",
+      choices: [
+        {
+          text: "내 관물대는 평소대로 각 맞춰 정리돼 있고, 선임 물건은 어제 바로 돌려줘서 당당히 점검받는다.",
+          style: "mod",
+          badge: "✨ 무결점 관물대 정석",
+          effect: { mod: 2, discipline: 10, merit: 1 },
+          feedback: "칼각 관물대로 칭찬받으며 상점까지 받았습니다!"
+        },
+        {
+          text: "선임이 맡긴 봉지를 내 관물대 깊숙이 숨겨주었다가 그대로 적발되어 내가 뒤집어쓴다.",
+          style: "care",
+          risky: true,
+          effect: { hogu: 1, discipline: -12, penalty: 1 },
+          feedback: "남의 물건 대신 숨겨주다 경고 1회를 받았습니다!"
+        },
+        {
+          text: "검열 중에 창밖으로 봉지를 던져버리려다 건물 밑 순찰 간부 머리 위로 떨어진다.",
+          style: "slacker",
+          risky: true,
+          effect: { discipline: -16, penalty: 1 },
+          feedback: "은폐 시도까지 겹쳐 경고 1회를 받았습니다!"
+        }
+      ]
+    },
+    {
+      id: "n9_weekend_outpass",
+      loc: "🍖 부대 앞 터미널 상권 · 꿈같은 주말 외출",
+      title: "[외출] 웨이팅 1시간 맛집 vs 복귀 30분 전!",
+      bg: "trail",
+      charIdx: 0,
+      line: "야 {name}, 여기 진짜 유명한 삼겹살집인데 대기 4팀 남았대! 우리 복귀 40분 남았는데 기다릴까?",
+      desc: "모처럼 나온 주말 외출. 하지만 부대까지 택시 타고 15분 거리입니다.",
+      choices: [
+        {
+          text: "아쉽지만 바로 옆 10분컷 국밥집에서 든든하게 먹고 여유 있게 15분 전 복귀한다.",
+          style: "mod",
+          badge: "⏱️ 외출 칼복귀 모범",
+          effect: { mod: 2, discipline: 8, morale: 8 },
+          feedback: "맛있는 국밥도 먹고 여유롭게 복귀해 칭찬받았습니다!"
+        },
+        {
+          text: "끝까지 기다려서 고기를 굽다가 결국 택시가 안 잡혀 복귀 시간 10분을 넘긴다.",
+          style: "slacker",
+          risky: true,
+          effect: { discipline: -14, penalty: 1 },
+          feedback: "외출 미복귀(지각)로 정식 경고 1회를 받았습니다!"
+        },
+        {
+          text: "동기가 먹고 싶다고 해서 기다렸다가 내 몫도 못 먹고 동기 밥값까지 다 계산한다.",
+          style: "care",
+          effect: { hogu: 1, morale: -6, supply: -4 },
+          feedback: "시간에 쫓겨 고기 두 점 삼키고 돈만 날렸습니다."
+        }
+      ]
+    },
+    {
+      id: "n10_reserve_support",
+      loc: "🪖 예비군 훈련장 · 동원예비군 통제 지원",
+      title: "[지원] 4년차 예비군 형님들의 '조교님, 좀 쉬다 갑시다~'",
+      bg: "combat",
+      charIdx: 13,
+      line: "{name}, 오늘 예비군 안보교육·사격장 통제 지원 나간다. 너무 빡빡하게 굴지 말고 사고만 안 나게 잘 유도해!",
+      desc: "전투복 단추를 푼 여유 만만 예비군 형님들이 그늘에 앉아 일어날 생각을 안 합니다.",
+      choices: [
+        {
+          text: "공손하면서도 유쾌하게 '선배님들, 이 코스만 빨리 끝내면 조기 퇴소 가능하십니다!' 하고 움직이게 만든다.",
+          style: "mod",
+          badge: "🫡 예비군 조련 마스터",
+          effect: { mod: 2, trust: 8, officerFavor: 2, morale: 6 },
+          feedback: "예비군들도 웃으며 일사불란하게 움직였고 소대장도 감탄했습니다!"
+        },
+        {
+          text: "신병 조교처럼 핏대 세우며 '동작 그만! 자세 안 나옵니까!' 소리쳐 분위기가 험악해진다.",
+          style: "fm",
+          effect: { trust: -8, morale: -8, verbal: 1 },
+          feedback: "예비군 민원이 들어와 소대장에게 구두 주의 1회를 받았습니다."
+        },
+        {
+          text: "예비군 형님들 심부름으로 PX 아이스크림을 20개나 혼자 사 날라다 준다.",
+          style: "care",
+          effect: { hogu: 1, supply: -8, discipline: -4 },
+          feedback: "통제 임무는 뒷전이고 심부름꾼이 되어 버렸습니다."
+        }
+      ]
+    },
+    {
+      id: "n11_winter_boiler",
+      loc: "❄️ 자대 보일러실 · 영하 15도 한파 온수 단절",
+      title: "[긴급] 혹한기 생활관 보일러 고장! 온수가 안 나온다!",
+      bg: "snow",
+      charIdx: 46,
+      line: "큰일 났네! 배관이 얼어서 온수가 안 나와! 나랑 같이 보일러실 가서 열풍기 좀 쐴 사람?",
+      desc: "영하 15도의 밤, 씻으려던 생활관 전체가 패닉에 빠졌습니다.",
+      choices: [
+        {
+          text: "단단히 방한 장구를 챙겨 행보관과 열풍기·보온재 작업만 안전하게 돕고 빠르게 복귀한다.",
+          style: "mod",
+          haengboWork: 1,
+          followUp: "fu_boiler_hero",
+          effect: { mod: 2, trust: 8, officerFavor: 1 },
+          feedback: "안전하게 배관 해빙 작업을 도왔습니다!"
+        },
+        {
+          text: "찬물로 샤워해도 끄떡없다며 맨몸으로 냉수마찰을 강행했다가 고열이 난다.",
+          style: "fm",
+          effect: { hogu: 1, supply: -14, morale: -6 },
+          feedback: "오한과 감기몸살로 의무대 신세를 져야 했습니다."
+        },
+        {
+          text: "모두 고생할 때 혼자 몰래 취사장 뜨거운 물을 퍼 와 발만 씻다가 취사병에게 걸린다.",
+          style: "slacker",
+          effect: { trust: -8, verbal: 1 },
+          feedback: "이기적인 행동으로 구두 주의 1회를 받았습니다."
+        }
+      ]
+    },
+    {
+      id: "n12_guard_dog",
+      loc: "🌲 주둔지 외곽 숲길 · 군견 탈출 비상 수색",
+      title: "[돌발] 목줄 풀린 군견 '백두'를 잡아라!",
+      bg: "trail",
+      charIdx: 41,
+      line: "{name} 선임님! 군견 '백두'가 산책 중에 줄을 끊고 탄약고 뒤 숲으로 뛰어갔습니다!",
+      desc: "소시지 냄새에 반응하는 순한 군견이지만, 영외로 나가면 큰일입니다.",
+      choices: [
+        {
+          text: "무리하게 쫓아가며 겁주지 않고, PX 소시지를 들고 낮게 앉아 침착하게 유인해 포획한다.",
+          style: "mod",
+          badge: "🐕 군견 '백두' 포획 영웅",
+          effect: { mod: 2, leave: 1, trust: 8, merit: 1 },
+          feedback: "5분 만에 무사히 백두를 데려와 포상휴가 1일을 받았습니다!"
+        },
+        {
+          text: "무작정 전력 질주해 뛰어내리다 나뭇가지에 걸려 무릎을 긁히고 백두도 놓친다.",
+          style: "fm",
+          effect: { hogu: 1, supply: -10, morale: -4 },
+          feedback: "열정은 넘쳤지만 무릎만 까지고 백두는 다른 조가 잡았습니다."
+        },
+        {
+          text: "숲에 들어가기 싫어서 길가에 서서 '백두야~ 이리 와~' 하고 소리만 지르다 끝난다.",
+          style: "slacker",
+          effect: { trust: -6, morale: -4 },
+          feedback: "수색에 전혀 도움이 안 됐다는 소리를 들었습니다."
+        }
+      ]
+    },
+    {
+      id: "m18_sergeant_up",
+      loc: "🎖️ 생활관 · 드디어 병장 진급",
+      title: "하늘 아래 두려울 것 없는 병장 계급장 수여",
+      bg: "dorm",
+      charIdx: 18,
+      line: "크으 {name} 병장! 이제 너도 꺾였네. 말년이라고 너무 풀어지진 마라!",
+      desc: "드디어 최고참 병장 계급장을 달고 생활관의 큰형이 되었습니다.",
+      choices: [
+        {
+          text: "“끝까지 후임들 모범이 되는 병장이 되겠습니다!” 다짐한다.",
+          style: "fm",
+          effect: { discipline: 10, trust: 10, love: 1 },
+          feedback: "모두가 존경하는 듬직한 최고참으로 자리매김했습니다."
+        },
+        {
+          text: "“이제 나도 침상에서 눕기만 할란다~” 여유를 부린다.",
+          style: "slacker",
+          effect: { morale: 10, discipline: -4 },
+          feedback: "행복한 말년 병장의 기분을 만끽했습니다."
+        }
+      ]
+    },
+    {
+      id: "m19_night_alert",
+      loc: "🌙 연대 본부 상황실 · 병장 심야 당직",
+      title: "새벽 3시 탄약고 센서 비상벨 오작동 소동",
+      bg: "night_duty",
+      charIdx: 16,
+      line: "{name} 병장! 탄약고 2번 구역 침입 경보가 울렸다. 즉각 초동조치조 이끌고 확인해!",
+      desc: "비 오는 새벽 당직 중 탄약고 비상벨이 요란하게 울렸습니다.",
+      choices: [
+        {
+          text: "초동조치조를 이끌고 빗속을 달려 현장을 확인하고 완벽히 보고한다.",
+          style: "fm",
+          badge: "⚡ 완벽한 야간 초동조치",
+          effect: { discipline: 16, supply: -4, trust: 10, leave: 1, love: 1 },
+          feedback: "야생 고양이로 판명되었지만 신속한 대응으로 포상휴가 1일을 받았습니다!"
+        },
+        {
+          text: "CCTV부터 꼼꼼히 돌려 확인하고 오작동 여부를 침착하게 보고한다.",
+          style: "care",
+          effect: { discipline: 10, trust: 6 },
+          feedback: "헛걸음 없이 깔끔하게 원인을 파악해 칭찬받았습니다."
+        },
+        {
+          text: "“어차피 고양이겠죠~” 하고 보고를 10분 늦게 올린다.",
+          style: "slacker",
+          risky: true,
+          effect: { discipline: -16, penalty: 1 },
+          feedback: "안일한 대처로 당직사관에게 크게 혼나고 경고 1회를 받았습니다."
+        }
+      ]
+    },
+    {
+      id: "m20_last_leave",
+      loc: "✈️ 말년 정기휴가 · 사회 적응 연습",
+      title: "전역 전 마지막 말년 휴가, 사회 친구들과의 술자리",
+      bg: "trail",
+      charIdx: 0,
+      line: "야 {name}아, 너 이제 곧 민간인 되네? 전역하면 바로 취업할 거냐?",
+      desc: "마지막 휴가를 나와 사회에 있는 친구들과 미래에 대해 이야기를 나눕니다.",
+      choices: [
+        {
+          text: "과음하지 않고 일찍 귀가해 전역 후 계획표를 차분히 세운다.",
+          style: "fm",
+          effect: { morale: 10, discipline: 6 },
+          feedback: "건강한 컨디션으로 복귀해 전역 준비를 이어갔습니다."
+        },
+        {
+          text: "밤새 달리며 놀다가 복귀 당일 숙취로 하루 종일 앓아눕는다.",
+          style: "slacker",
+          effect: { supply: -8, morale: -4 },
+          feedback: "전역 전 마지막 체력 소모가 컸습니다."
+        }
+      ]
+    },
+    {
+      id: "m21_photo",
+      loc: "📸 중대 연병장 · 전역 기념 사진 촬영",
+      title: "정든 소대원들과 함께 남기는 단체 사진",
+      bg: "field",
+      charIdx: 48,
+      line: "{name} 병장님! 여기서 다 같이 하트 포즈 한 번 찍으시죠!",
+      desc: "함께 땀 흘렸던 동기·후임들과 기념사진을 찍는 날입니다.",
+      choices: [
+        {
+          text: "다 같이 유쾌한 포즈로 환하게 웃으며 평생 남을 사진을 찍는다.",
+          style: "care",
+          effect: { morale: 14, trust: 14 },
+          feedback: "군생활 중 가장 밝은 웃음이 담긴 사진이 완성되었습니다."
+        }
+      ]
+    },
+    {
+      id: "m22_final_duty",
+      loc: "🛡️ 말년 최종 임무 · 보직별 인수인계",
+      title: "전역 50일 전, 후임과의 마지막 합동 점검",
+      bg: "gp_fence",
+      isDanger: true,
+      charIdx: 41,
+      line: "{name} 병장님! 이제 곧 전역이신데 마지막 점검까지 직접 함께해 주실 겁니까?",
+      desc: "전역을 앞둔 마지막 대규모 점검 및 인수인계 날입니다. 끝까지 책임질지, 말년 특권을 누릴지 선택해야 합니다.",
+      choices: [
+        {
+          text: "백골 전사 정신으로 마지막 구역까지 후임과 꼼꼼히 확인하고 노하우를 넘긴다.",
+          style: "fm",
+          badge: "📘 완벽한 말년 인수인계",
+          effect: { discipline: 15, trust: 14, love: 1 },
+          feedback: "마지막까지 흔들림 없는 전설의 선임으로 남았습니다!"
+        },
+        {
+          text: "후임이 주도하게 두고 옆에서 따뜻하게 코칭하며 마무리를 돕는다.",
+          style: "care",
+          effect: { trust: 10, discipline: 6 },
+          feedback: "후임들이 자신감을 얻으며 훈훈하게 인수인계를 마쳤습니다."
+        },
+        {
+          text: "“야, 말년한테 이런 걸 시키냐? 대충 싸인해” 하고 보고서만 조작한다.",
+          style: "slacker",
+          risky: true,
+          badge: "🚨 말년 태만 적발",
+          effect: { discipline: -22, trust: -12, penalty: 2 },
+          feedback: "불시 확인에 걸려 전역 직전 대형 징계 경고 2회를 받았습니다!"
+        }
+      ]
+    },
+    {
+      id: "m23_suit",
+      loc: "👔 생활관 · 전역복(개구리/디지털) 오바로크",
+      title: "전역모와 전역복에 수놓는 1년 6개월의 자부심",
+      bg: "dorm",
+      charIdx: 40,
+      line: "{name} 병장, 전역복 마크 삐뚤어지지 않게 잘 다려놨냐?",
+      desc: "전역식 날 입을 전역복을 다림질하며 지나온 날들을 되돌아봅니다.",
+      choices: [
+        {
+          text: "정성스럽게 다림질해 각을 딱 잡으며 전역을 실감한다.",
+          style: "fm",
+          effect: { morale: 10, discipline: 6 },
+          feedback: "깨끗하게 다려진 군복을 보니 가슴이 뭉클해집니다."
+        }
+      ]
+    },
+    {
+      id: "m24_gear_return",
+      loc: "🎒 보급창고 · 개인 장구류 반납",
+      title: "방독면·수통·군장 전 품목 반납 검사",
+      bg: "office",
+      charIdx: 46,
+      line: "{name} 병장, 수통이랑 반합 빠진 거 없이 다 챙겨왔나?",
+      desc: "1년 6개월간 나와 함께했던 개인 장구류를 반납하는 날입니다.",
+      choices: [
+        {
+          text: "미리 깨끗이 씻어 말려둔 장구류를 100% 완벽히 반납한다.",
+          style: "fm",
+          effect: { discipline: 10 },
+          feedback: "단 한 품목도 분실 없이 한 번에 통과했습니다!"
+        },
+        {
+          text: "전투화 한 켤레를 못 찾아 창고에서 한참 헤매다 겨우 찾는다.",
+          style: "slacker",
+          effect: { morale: -4 },
+          feedback: "진땀을 뺐지만 어찌어찌 반납을 마쳤습니다."
+        }
+      ]
+    },
+    {
+      id: "m25_advice",
+      loc: "☕ 생활관 휴게실 · 후임들의 고민 상담",
+      title: "이제 막 이병 달고 힘들어하는 후임에게 건네는 한마디",
+      bg: "dorm",
+      charIdx: 45,
+      line: "{name} 병장님… 저도 병장님처럼 전역할 날이 올까요?",
+      desc: "입대한 지 얼마 안 된 후임이 달력을 보며 한숨을 쉽니다.",
+      choices: [
+        {
+          text: "“나도 첫날엔 까마득했는데 벌써 나가네. 너도 금방이야, 힘내!”",
+          style: "care",
+          effect: { trust: 12, morale: 10 },
+          feedback: "진심 어린 위로에 후임의 눈빛이 다시 반짝이기 시작했습니다."
+        }
+      ]
+    },
+    {
+      id: "m26_letter_mom",
+      loc: "✉️ 생활관 책상 · 전역 10일 전",
+      title: "입대 날 뵈었던 부모님께 쓰는 전역 감사 편지",
+      bg: "dorm",
+      charIdx: 0,
+      line: "{name}아, 이제 열흘 뒤면 집에 가서 어머니 밥 먹겠네.",
+      desc: "547일 동안 뒤에서 묵묵히 응원해 주신 부모님이 떠오릅니다.",
+      choices: [
+        {
+          text: "전역 날 직접 드리려고 진심을 꾹꾹 눌러 담아 편지를 쓴다.",
+          style: "care",
+          effect: { morale: 12 },
+          feedback: "마음이 따뜻해지며 마지막 열흘을 경건히 보낼 준비를 합니다."
+        }
+      ]
+    },
+    {
+      id: "m27_clean_bed",
+      loc: "🧹 제2생활관 · 전역 전날 밤",
+      title: "내 자리에 남기는 작은 선물과 마지막 점호",
+      bg: "dorm",
+      charIdx: 48,
+      line: "{name} 병장님… 내일이면 진짜 가시는군요. 오늘 밤 잠 안 오시겠습니다!",
+      desc: "드디어 내일 아침이면 위병소를 걸어 나갑니다. 침상을 마지막으로 정리합니다.",
+      choices: [
+        {
+          text: "내가 쓰던 옷걸이와 세제, 소소한 간식을 후임 관물대에 몰래 넣어둔다.",
+          style: "care",
+          effect: { trust: 14, morale: 12 },
+          feedback: "마지막까지 멋진 선임의 뒷모습을 남겼습니다."
+        }
+      ]
+    },
+    {
+      id: "m28u_senior_advice",
+      loc: "💬 생활관 침상 · 후임의 진로 고민 상담",
+      title: "새벽 불침번 교대 후 후임이 건넨 진로 고민",
+      bg: "dorm",
+      charIdx: 42,
+      line: "{name} 병장님, 전역하고 나면 뭘 해야 할지 너무 막막합니다… 조언 좀 해주세요.",
+      desc: "전역이 코앞으로 다가온 밤, 후임이 진지하게 사회 복귀 고민을 털어놓습니다.",
+      choices: [
+        {
+          text: "내 경험과 적당한 현실 조언을 담아 따뜻하게 격려해 준다.",
+          style: "care",
+          badge: "💬 든든한 인생 선배",
+          effect: { mod: 1, trust: 12, morale: 8, love: 1 },
+          feedback: "후임이 눈을 반짝이며 고맙다고 인사했습니다."
+        },
+        {
+          text: "‘군생활이나 똑바로 해’ 하고 차갑게 잘라버린다.",
+          style: "slacker",
+          effect: { trust: -8, morale: -4 },
+          feedback: "대화가 끊기며 어색한 침묵만 흘렀습니다."
+        }
+      ]
+    },
+    {
+      id: "m28v_photo_album",
+      loc: "📸 연병장 · 전역 기념 생활관 단체사진",
+      title: "소대원·간부들과 함께 남기는 547일의 기록",
+      bg: "trail",
+      charIdx: 1,
+      line: "{name} 병장! 오늘 날씨 기가 막히다. 생활관 애들이랑 다 같이 사진 한 방 찍자!",
+      desc: "분대장부터 막내 이병까지 모두 연병장에 모여 전역 기념사진을 찍습니다.",
+      choices: [
+        {
+          text: "환하게 웃으며 동기·후임들과 어깨동무하고 포즈를 취한다.",
+          style: "care",
+          badge: "📸 547일 청춘 단체사진",
+          effect: { morale: 12, trust: 10 },
+          feedback: "평생 간직할 멋진 군생활 사진이 남았습니다!"
+        },
+        {
+          text: "부끄럽다고 뒤로 빠지다 구석에 작게 찍힌다.",
+          style: "slacker",
+          effect: { morale: 2 },
+          feedback: "그래도 추억의 한 장은 남겼습니다."
+        }
+      ]
+    },
+    {
+      id: "m28w_px_treat",
+      loc: "🛒 자대 PX · 말년 병장의 마지막 탕진잼",
+      title: "후임들에게 쏘는 PX 마지막 냉동 파티",
+      bg: "dorm",
+      charIdx: 45,
+      line: "우와 {name} 병장님! 진짜 치킨이랑 피자 다 사주시는 겁니까?! 감사합니다!",
+      desc: "월급과 적금을 모아둔 말년 병장, 마지막으로 생활관 후임들에게 한 턱 쏠 기회입니다.",
+      choices: [
+        {
+          text: "딱 예산 범위 내에서 정을 나눌 만큼만 냉동·음료수를 시원하게 쏜다.",
+          style: "mod",
+          badge: "🛒 적당한 말년의 플렉스",
+          effect: { mod: 1, trust: 12, morale: 10 },
+          feedback: "지갑도 지키고 후임들의 환호도 받았습니다!"
+        },
+        {
+          text: "카드 한도 초과될 때까지 다 긁어주고 다음 달 카드값에 눈물 흘린다.",
+          style: "care",
+          effect: { hogu: 1, trust: 12, morale: -4 },
+          feedback: "후임들은 행복했지만 통장 잔고가 0원이 되었습니다."
+        }
+      ]
+    },
+    {
+      id: "m28x_suit_fit",
+      loc: "👔 생활관 · 전역복 전투복 다림질 및 마크 부착",
+      title: "전역모·전역복 오바로크 마무리",
+      bg: "dorm",
+      charIdx: 48,
+      line: "{name} 병장님, 전역복 각이 예술입니다! 예비군 마크 위치 딱 맞습니까?",
+      desc: "전역식 날 입을 전투복과 전역모를 정성껏 손질하는 시간입니다.",
+      choices: [
+        {
+          text: "깔끔하게 정복 규정에 맞춰 다림질해 완벽한 핏을 완성한다.",
+          style: "mod",
+          effect: { discipline: 8, morale: 10 },
+          feedback: "거울 속 내 모습이 어느 때보다 늠름해 보입니다."
+        }
+      ]
+    },
+    {
+      id: "m28y_clean_locker",
+      loc: "🧹 생활관 · 관물대 비우기 & 마지막 청소",
+      title: "1년 6개월 정든 관물대 정리",
+      bg: "dorm",
+      charIdx: 42,
+      line: "{name} 병장님 자리에 이제 내일 전입 오는 신병이 들어온답니다.",
+      desc: "547일 동안 내 집이었던 관물대와 침상을 깨끗이 비우고 닦아줍니다.",
+      choices: [
+        {
+          text: "후임과 신병을 위해 관물대 먼지를 깔끔히 닦고 작은 응원의 메모를 남긴다.",
+          style: "care",
+          badge: "✨ 아름다운 뒷모습",
+          effect: { trust: 10, morale: 10 },
+          feedback: "마지막까지 품격 있는 병장의 모습을 보여주었습니다."
+        }
+      ]
+    },
+    {
+      id: "m28z_officer_bye",
+      loc: "🫡 중대장실 · 간부들과의 마지막 작별 인사",
+      title: "엄태구 행보관·소대장·간부들과의 악수",
+      bg: "office",
+      charIdx: 13,
+      line: "{name} 병장, 1년 6개월 동안 정말 수고 많았다. 사회 나가서도 건강하고 승승장구해라!",
+      desc: "전역 신고를 마치고 중대 간부들과 마지막 인사를 나눕니다.",
+      choices: [
+        {
+          text: "각 잡힌 마지막 경례와 함께 '그동안 감사했습니다!' 힘차게 인사한다.",
+          style: "mod",
+          effect: { discipline: 10, morale: 12, trust: 10 },
+          feedback: "간부들의 박수 속에 위병소로 향합니다."
+        }
+      ]
+    },
+    {
+      id: "m28za_letter_home",
+      loc: "✉️ 생활관 침상 · 전역 전날 밤 부모님께 쓰는 편지",
+      title: "547일 무사 완주를 앞둔 마지막 밤",
+      bg: "dorm",
+      charIdx: 0,
+      line: "{name}아, 우리가 훈련소에서 전투화 바꾸던 게 엊그제 같은데 내일이 진짜 전역이다!",
+      desc: "입대 동기 윤성민과 함께 침상에 앉아 지난 1년 6개월을 돌아봅니다.",
+      choices: [
+        {
+          text: "부모님과 동생에게 건강히 돌아간다는 진심 어린 문자를 보낸다.",
+          style: "care",
+          badge: "💌 547일 무사 귀환",
+          effect: { morale: 12, trust: 8 },
+          feedback: "내일 아침, 드디어 위병소 밖으로 나섭니다!"
+        }
+      ]
+    },
+    {
+      id: "m28zb_last_night_watch",
+      loc: "🌙 자대 위병소 · 마지막 밤 불침번 면제 배려",
+      title: "후임들이 챙겨준 말년 마지막 날의 배려",
+      bg: "night_duty",
+      charIdx: 45,
+      line: "{name} 병장님, 오늘 마지막 밤은 푹 주무십시오! 저희가 근무 다 서겠습니다!",
+      desc: "전역 전날 밤, 후임들이 자발적으로 마지막 밤 근무를 대신 서주겠다고 합니다.",
+      choices: [
+        {
+          text: "고맙다며 음료수 한 박스 쥐여주고 감사히 푹 잔다.",
+          style: "mod",
+          effect: { morale: 12, trust: 10 },
+          feedback: "훈훈한 분위기 속에서 군생활 마지막 밤을 편히 보냈습니다."
+        }
+      ]
+    },
+    {
+      id: "n13_sergeant_delivery",
+      loc: "🍕 자대 휴게실 · 병장 말년 주말 배달음식 허가 날",
+      title: "[말년] 허가받은 주말 치킨·피자 파티와 위병소 픽업",
+      bg: "dorm",
+      charIdx: 18,
+      line: "{name}아, 오늘 부대 개방 행사 겸 배달 허가 떨어졌다! 후임들꺼까지 같이 시켜서 맛있게 먹자!",
+      desc: "모처럼 간부 승인 하에 열린 합법 배달음식 파티! 동기·후임 모두가 들떠 있습니다.",
+      choices: [
+        {
+          text: "위병소 수령 시간과 분리수거 규칙을 딱 맞춰 깔끔하게 주문·정리하고 다 같이 즐긴다.",
+          style: "mod",
+          badge: "🍕 말년 병장 품격 파티",
+          effect: { mod: 2, morale: 14, trust: 8 },
+          feedback: "잡음 하나 없이 최고의 말년 추억을 만들었습니다!"
+        },
+        {
+          text: "내가 병장이니까 후임들 치킨까지 내 월급으로 10마리 전부 결제해 버린다.",
+          style: "care",
+          effect: { hogu: 1, trust: 6, morale: -4 },
+          feedback: "인심은 얻었지만 전역 자금이 텅 비어갑니다..."
+        },
+        {
+          text: "쓰레기 분리수거를 후임들에게 다 떠넘기고 나 몰라라 자러 간다.",
+          style: "slacker",
+          effect: { trust: -10, verbal: 1 },
+          feedback: "말년이라고 선 넘었다는 소리를 들으며 구두 주의 1회를 받았습니다."
+        }
+      ]
+    },
+    {
+      id: "n14_sergeant_manual",
+      loc: "📖 자대 생활관 · 전역 직전 후임 인수인계",
+      title: "[말년] 갓 들어온 이병 후임에게 남기는 생존 비법",
+      bg: "dorm",
+      charIdx: 45,
+      line: "{name} 병장님! 이제 곧 전역하시는데, 저 같은 신병이 여기서 살아남으려면 뭐가 제일 중요합니까?",
+      desc: "긴장한 표정의 신병 표성준 이병이 눈을 반짝이며 물어봅니다.",
+      choices: [
+        {
+          text: "“너무 다 떠안으려 하지도, 너무 요령만 피우지도 말고 딱 할 일만 똑 부러지게 해라.” 진심을 전한다.",
+          style: "mod",
+          badge: "📖 전설의 생존 비법 전수",
+          effect: { mod: 2, trust: 10, morale: 10 },
+          feedback: "후임이 고개를 깊이 끄덕이며 진심 어린 존경을 보냈습니다!"
+        },
+        {
+          text: "전역 전까지 내 근무·작업 인수인계하느라 밤새 1:1 특훈을 시키며 나도 같이 지친다.",
+          style: "fm",
+          effect: { supply: -6, trust: 4 },
+          feedback: "열심히 알려줬지만 마지막까지 피곤이 쌓였습니다."
+        },
+        {
+          text: "“어차피 시간 지나면 다 해결돼, 대충 눈치껏 빠져~” 하고 무책임하게 말한다.",
+          style: "slacker",
+          effect: { discipline: -6, trust: -6 },
+          feedback: "후임이 뭘 배워야 할지 몰라 더 막막해합니다."
+        }
+      ]
+    },
+    {
+      id: "m28zc_gate_prep",
+      isDischarge: true,
+      loc: "🥾 자대 정문 앞 · 전역 가방 꾸리기",
+      title: "군번줄을 매만지며 맞이한 전역 당일 아침",
+      bg: "trail",
+      charIdx: 1,
+      line: "야 {name} 병장, 다 챙겼냐? 위병소 나가면 이제 진짜 민간인이다!",
+      desc: "전역 당일 아침, 모든 장비를 반납하고 전역증과 가방을 들었습니다.",
+      choices: [
+        {
+          text: "동기들과 힘차게 구호를 외치며 위병소 문을 향해 발걸음을 뗀다.",
+          style: "mod",
           effect: { morale: 15, trust: 10 },
-          feedback: "드디어 자유의 몸이 되었습니다! 고생 많았습니다!"
+          feedback: "설레는 마음으로 위병소 앞에 섰습니다!"
+        }
+      ]
+    },
+    {
+      id: "m28zd_final_salute",
+      isDischarge: true,
+      loc: "🌅 부대 위병소 밖 · 2028년 6월 13일, 547일 만기 전역!",
+      title: "드디어 울려 퍼진 '전역을 명받았습니다!'",
+      bg: "discharge",
+      charIdx: 48,
+      line: "{name} 병장님! 2026년 12월에 입대해서 드디어 오늘 전역하십니다! 어디 가든 건강하십시오! 충성!",
+      desc: "엄태구 행보관과 정든 전우들의 경례를 받으며, 눈부신 아침 햇살 아래 위병소 밖으로 한 걸음 내디뎠습니다.",
+      choices: [
+        {
+          text: "뒤돌아 마지막 거수경례를 올리고 자유의 하늘을 향해 힘차게 걸어 나간다!",
+          style: "mod",
+          badge: "🎖️ 547일 만기 전역 완주",
+          effect: { morale: 20, trust: 15 },
+          feedback: "길고 길었던 1년 6개월의 군생활이 완벽히 마무리되었습니다! 고생 많았습니다!"
         }
       ]
     }
@@ -6101,6 +6640,106 @@
     }
   ];
 
+  const SAVE_KEY = "rok_army_547_save_v1";
+  const SETTINGS_KEY = "rok_army_547_settings_v1";
+  const SCENE_BY_ID = {};
+  (function indexAllScenes() {
+    function addList(arr) {
+      if (!arr) return;
+      for (let i = 0; i < arr.length; i++) {
+        if (arr[i] && arr[i].id) SCENE_BY_ID[arr[i].id] = arr[i];
+      }
+    }
+    addList(BOOTCAMP_SCENES);
+    addList(EARLY_COMMON_SCENES);
+    addList(LATE_COMMON_SCENES);
+    Object.keys(BRANCH_SCENES).forEach(function(k) { addList(BRANCH_SCENES[k]); });
+    Object.keys(FOLLOWUP_SCENES).forEach(function(k) {
+      if (FOLLOWUP_SCENES[k] && FOLLOWUP_SCENES[k].id) SCENE_BY_ID[FOLLOWUP_SCENES[k].id] = FOLLOWUP_SCENES[k];
+    });
+    Object.keys(HIDDEN_ROMANCE_SCENES).forEach(function(k) {
+      if (HIDDEN_ROMANCE_SCENES[k] && HIDDEN_ROMANCE_SCENES[k].id) SCENE_BY_ID[HIDDEN_ROMANCE_SCENES[k].id] = HIDDEN_ROMANCE_SCENES[k];
+    });
+  })();
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("simToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      el.classList.remove("show");
+    }, 2600);
+  }
+
+  function saveGameState() {
+    try {
+      if (!state || !state.started) return;
+      const payload = Object.assign({}, state, {
+        deck: (state.deck || []).map(function(s) { return s.id; })
+      });
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function clearSavedGame() {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch (e) {}
+  }
+
+  function loadGameState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.started || !Array.isArray(parsed.deck)) return false;
+      const rebuiltDeck = parsed.deck.map(function(id) { return SCENE_BY_ID[id]; }).filter(Boolean);
+      if (rebuiltDeck.length === 0) return false;
+      parsed.deck = rebuiltDeck;
+      if (!parsed.choiceOrders) parsed.choiceOrders = {};
+      state = parsed;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        largeText: document.body.classList.contains("large-text"),
+        sfxEnabled: sfxEnabled
+      }));
+    } catch (e) {}
+  }
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return;
+      const s = JSON.parse(raw);
+      if (s && typeof s.largeText === "boolean") {
+        document.body.classList.toggle("large-text", s.largeText);
+        const lbtn = document.getElementById("toggleLargeTextBtn");
+        if (lbtn) {
+          lbtn.textContent = s.largeText ? "ON" : "OFF";
+          lbtn.classList.toggle("off", !s.largeText);
+        }
+      }
+      if (s && typeof s.sfxEnabled === "boolean") {
+        sfxEnabled = s.sfxEnabled;
+        const sbtn = document.getElementById("toggleSfxBtn");
+        if (sbtn) {
+          sbtn.textContent = sfxEnabled ? "ON" : "OFF";
+          sbtn.classList.toggle("off", !sfxEnabled);
+        }
+      }
+    } catch (e) {}
+  }
+
   const cutoutSprites = [];
   let cutoutReady = false;
   let state = {};
@@ -6127,7 +6766,9 @@
   }
 
   function getEstimatedTotalTurns() {
-    if (state.mos === "bootcamp") return 103;
+    if (state.mos === "bootcamp") {
+      return BOOTCAMP_SCENES.length + EARLY_COMMON_SCENES.length + 20 + LATE_COMMON_SCENES.length;
+    }
     return state.deck.length;
   }
 
@@ -6234,7 +6875,9 @@
       pendingBad: null,
       badEndingKey: null,
       endedDay: 0,
-      endedRank: "훈련병"
+      endedRank: "훈련병",
+      choiceOrders: {},
+      lastResult: null
     };
 
     document.body.classList.remove("home-mode");
@@ -6243,6 +6886,7 @@
     document.getElementById("stageWrap").style.display = "flex";
     document.getElementById("endingPanel").style.display = "none";
     document.getElementById("endingPanel").classList.remove("bad", "romance");
+    saveGameState();
     renderAll();
   }
 
@@ -6392,12 +7036,30 @@
       resPanel.style.display = "none";
       stack.innerHTML = "";
 
-      sc.choices.forEach(function(ch, idx) {
+      if (!state.choiceOrders) state.choiceOrders = {};
+      const orderKey = state.turn + "_" + sc.id;
+      let order = state.choiceOrders[orderKey];
+      if (!order || order.length !== sc.choices.length) {
+        order = sc.choices.map(function(_, i) { return i; });
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = order[i];
+          order[i] = order[j];
+          order[j] = tmp;
+        }
+        state.choiceOrders[orderKey] = order;
+        saveGameState();
+      }
+
+      order.forEach(function(origIdx, displayIdx) {
+        const ch = sc.choices[origIdx];
+        const cleanText = tText(ch.text).replace(/^\d+\.\s*/, "");
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "choice-card";
-        btn.innerHTML = '<div class="choice-title">' + (idx + 1) + ". " + tText(ch.text) + "</div>";
+        btn.innerHTML = '<div class="choice-title">' + (displayIdx + 1) + ". " + cleanText + "</div>";
         btn.addEventListener("click", function() {
+          playClickSfx();
           handleChoiceSelected(sc, ch);
         });
         stack.appendChild(btn);
@@ -6405,6 +7067,14 @@
     } else {
       stack.style.display = "none";
       resPanel.style.display = "flex";
+      if (state.lastResult) {
+        resPanel.classList.toggle("bad", Boolean(state.lastResult.isBad));
+        document.getElementById("resultLabel").innerHTML = state.lastResult.labelHtml;
+        document.getElementById("resultText").textContent = state.lastResult.text;
+        const nextBtn = document.getElementById("nextTurnBtn");
+        nextBtn.textContent = state.lastResult.btnText;
+        nextBtn.classList.toggle("bad-btn", Boolean(state.lastResult.triggeredBad));
+      }
     }
   }
 
@@ -6539,11 +7209,12 @@
         : " → [자대 보직 배정: " + getMosLabel(state.mos) + "]";
     }
 
-    // 선택에 따른 연쇄 후속 이벤트 즉시 다음 턴에 삽입
-    let followupTriggered = Boolean(ch.followUp);
-    if (!triggeredBad && ch.followUp && FOLLOWUP_SCENES[ch.followUp]) {
+    // 선택에 따른 연쇄 후속 이벤트 즉시 다음 턴에 삽입 (전역 시퀀스 이후에는 절대 삽입 금지)
+    const isDischargeSequence = Boolean(sc.isDischarge) || state.turn >= state.deck.length - 2;
+    let followupTriggered = Boolean(ch.followUp) && !isDischargeSequence;
+    if (!triggeredBad && !isDischargeSequence && ch.followUp && FOLLOWUP_SCENES[ch.followUp]) {
       state.deck.splice(state.turn + 1, 0, FOLLOWUP_SCENES[ch.followUp]);
-    } else if (!triggeredBad && !ch.followUp) {
+    } else if (!triggeredBad && !isDischargeSequence && !ch.followUp) {
       if (!state.hoguInjuryTriggered && state.hogu >= 6) {
         state.hoguInjuryTriggered = true;
         followupTriggered = true;
@@ -6555,8 +7226,8 @@
       }
     }
 
-    // 여군 간부 히든 이벤트 조건 체크 (티 안 나게 간부들의 환심 officerFavor이 충분히 쌓였을 때)
-    if (!triggeredBad) {
+    // 여군 간부 히든 이벤트 조건 체크 (전역 시퀀스 이후에는 삽입 금지)
+    if (!triggeredBad && !isDischargeSequence) {
       if (!state.hidden1Done && state.turn >= 24 && state.officerFavor >= 6 && state.hogu < 7 && state.penalties <= 1) {
         state.hidden1Done = true;
         state.deck.splice(state.turn + 1, 0, HIDDEN_ROMANCE_SCENES.h1);
@@ -6583,24 +7254,40 @@
       : (ch.specialSurvey
           ? (pxIconHtml("siren") + "특수 관심병사 지정 (경고 한도 1회!)")
           : (followupTriggered ? (pxIconHtml("pin") + "선택 결과 (후속 상황 발생)") : (pxIconHtml("pin") + "선택 결과")));
-    resText.textContent = tText(ch.feedback) + verbalConvertNote + meritNote + extraHoguNote + haengboNote + interestNote + mosNotice;
-    nextBtn.textContent = triggeredBad ? "결과 확인하기 ▶" : "다음 상황으로 진행 ▶";
+    const fullFeedback = tText(ch.feedback) + verbalConvertNote + meritNote + extraHoguNote + haengboNote + interestNote + mosNotice;
+    const labelHtml = resLabel.innerHTML;
+    const btnText = triggeredBad ? "결과 확인하기 ▶" : "다음 상황으로 진행 ▶";
+    state.lastResult = {
+      isBad: isBad,
+      triggeredBad: Boolean(triggeredBad),
+      labelHtml: labelHtml,
+      text: fullFeedback,
+      btnText: btnText
+    };
+    resText.textContent = fullFeedback;
+    nextBtn.textContent = btnText;
     nextBtn.classList.toggle("bad-btn", Boolean(triggeredBad));
 
+    saveGameState();
     renderHud();
     renderStage();
   }
 
   function advanceNextTurn() {
     if (state.phase !== "result") return;
+    playClickSfx();
     if (state.pendingBad) {
       state.badEndingKey = state.pendingBad;
       state.phase = "choice";
+      state.lastResult = null;
+      saveGameState();
       renderAll();
       return;
     }
     state.turn += 1;
     state.phase = "choice";
+    state.lastResult = null;
+    saveGameState();
     renderAll();
   }
 
@@ -6617,6 +7304,7 @@
   }
 
   function showEnding() {
+    saveGameState();
     document.getElementById("stageWrap").style.display = "none";
     const panel = document.getElementById("endingPanel");
     panel.style.display = "flex";
@@ -6739,7 +7427,7 @@
   });
   document.getElementById("posterExitBtn").addEventListener("click", function() {
     playClickSfx();
-    alert("병영 생활 시뮬레이션을 종료합니다. 언제든 다시 '게임 시작'을 눌러 입대하세요!");
+    showToast("진행 상황은 자동 저장됩니다. 언제든 '게임 시작'을 눌러 입대하세요!");
   });
 
   document.querySelectorAll(".home-modal-close").forEach(function(btn) {
@@ -6754,34 +7442,90 @@
     const isOn = document.body.classList.toggle("large-text");
     e.target.textContent = isOn ? "ON" : "OFF";
     e.target.classList.toggle("off", !isOn);
+    saveSettings();
   });
 
   document.getElementById("toggleSfxBtn").addEventListener("click", function(e) {
     sfxEnabled = !sfxEnabled;
     e.target.textContent = sfxEnabled ? "ON" : "OFF";
     e.target.classList.toggle("off", !sfxEnabled);
+    saveSettings();
     if (sfxEnabled) playClickSfx();
   });
+
+  document.getElementById("resetSaveBtn").addEventListener("click", function() {
+    playClickSfx();
+    clearSavedGame();
+    state = {};
+    document.getElementById("configModal").classList.remove("open");
+    showToast("저장된 진행 데이터가 초기화되었습니다.");
+  });
+
+  function returnToTitle() {
+    playClickSfx();
+    clearSavedGame();
+    state.started = false;
+    document.getElementById("topHud").style.display = "none";
+    document.getElementById("stageWrap").style.display = "none";
+    document.getElementById("endingPanel").style.display = "none";
+    document.getElementById("achDrawer").classList.remove("open");
+    document.body.classList.add("home-mode");
+    document.getElementById("startScreen").style.display = "flex";
+  }
+
+  document.getElementById("hudHomeBtn").addEventListener("click", returnToTitle);
 
   document.getElementById("startBtn").addEventListener("click", function() {
     playClickSfx();
     document.getElementById("nameModal").classList.remove("open");
   });
 
-  document.getElementById("retryBtn").addEventListener("click", function() {
-    state.started = false;
-    document.getElementById("topHud").style.display = "none";
-    document.getElementById("stageWrap").style.display = "none";
-    document.getElementById("endingPanel").style.display = "none";
-    document.body.classList.add("home-mode");
-    document.getElementById("startScreen").style.display = "flex";
-  });
+  document.getElementById("retryBtn").addEventListener("click", returnToTitle);
 
   document.getElementById("reportTitleStyle").innerHTML = pxIconHtml("chart") + "군생활 선택 성향 종합 분석";
   document.getElementById("reportTitleBadge").innerHTML = pxIconHtml("medal") + "획득 칭호 · 히든 업적 · 사건 기록";
   document.getElementById("reportTitleLog").innerHTML = pxIconHtml("doc") + "1년 6개월 전체 복무 일지";
   document.getElementById("achDrawerTitle").innerHTML = pxIconHtml("medal") + "현재까지 달성한 업적 · 칭호";
+
+  
+  const fsBtn = document.getElementById("fullscreenBtn");
+  function updateFsBtn() {
+    if (!fsBtn) return;
+    fsBtn.textContent = document.fullscreenElement ? "창 모드" : "전체화면";
+  }
+  if (fsBtn) {
+    fsBtn.addEventListener("click", function() {
+      playClickSfx();
+      try {
+        if (!document.fullscreenElement) {
+          const req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+          if (req) {
+            Promise.resolve(req.call(document.documentElement)).catch(function() {
+              showToast("현재 창에서는 브라우저 전체화면이 제한되어 있습니다.");
+            });
+          }
+        } else {
+          const ex = document.exitFullscreen || document.webkitExitFullscreen;
+          if (ex) Promise.resolve(ex.call(document)).catch(function() {});
+        }
+      } catch (e) {
+        showToast("현재 창에서는 브라우저 전체화면이 제한되어 있습니다.");
+      }
+    });
+    document.addEventListener("fullscreenchange", updateFsBtn);
+  }
+
+  loadSettings();
   buildCutoutSheet();
+  if (loadGameState()) {
+    document.body.classList.remove("home-mode");
+    document.getElementById("startScreen").style.display = "none";
+    document.getElementById("topHud").style.display = "flex";
+    document.getElementById("stageWrap").style.display = "flex";
+    document.getElementById("endingPanel").style.display = "none";
+    renderAll();
+    showToast("이전 복무 기록을 자동으로 불러왔습니다.");
+  }
 })();
 </script>
 </body>
